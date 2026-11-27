@@ -286,9 +286,14 @@ class _RestoInfoTabState extends State<RestoInfoTab> {
                 const SizedBox(height: 4),
                 Text(
                   isConfigured
-                      ? 'Géré exclusivement par l\'administrateur OpenFood. Le montant de vos plats est transféré directement sur ce compte.'
+                      ? 'Géré exclusivement par l\'administrateur OpenFood. Les virements sont envoyés selon votre règle de partage.'
                       : 'Seul l\'administrateur OpenFood peut renseigner votre ID Stripe (acct_...) pour activer les virements directs.',
                   style: const TextStyle(color: Colors.white70, fontSize: 12.5),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'Règle de partage : ${RestaurantFeeShareHelper.describeRuleFr(widget.restaurant.feeShareRule)}',
+                  style: const TextStyle(color: AppTheme.emeraldGreen, fontSize: 12.5, fontWeight: FontWeight.w600),
                 ),
               ],
             ),
