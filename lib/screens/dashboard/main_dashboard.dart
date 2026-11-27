@@ -8,6 +8,7 @@ import 'tabs/live_orders_tab.dart';
 import 'tabs/resto_info_tab.dart';
 import 'tabs/resto_menu_tab.dart';
 import 'tabs/resto_inventory_tab.dart';
+import 'tabs/tax_assistant_tab.dart';
 
 class MainDashboard extends StatefulWidget {
   final String restaurantId;
@@ -27,6 +28,7 @@ class _MainDashboardState extends State<MainDashboard> {
       case 2: return "Infos Restaurant";
       case 3: return "Menu & Options";
       case 4: return "Disponibilité (Stock)";
+      case 5: return "Taxes & Déclarations";
       default: return "";
     }
   }
@@ -75,6 +77,7 @@ class _MainDashboardState extends State<MainDashboard> {
           RestoInfoTab(restaurant: restaurant),
           RestoMenuTab(restaurant: restaurant),
           RestoInventoryTab(restaurant: restaurant),
+          RestoTaxAssistantTab(restaurant: restaurant),
         ];
 
         return LayoutBuilder(
@@ -183,6 +186,7 @@ class _MainDashboardState extends State<MainDashboard> {
               _buildNavItem(Icons.info_outline, 'Infos Restaurant', 2, isDrawer),
               _buildNavItem(Icons.restaurant_menu_rounded, 'Menu & Options', 3, isDrawer),
               _buildNavItem(Icons.inventory_2_outlined, 'Disponibilité (Stock)', 4, isDrawer),
+              _buildNavItem(Icons.account_balance_outlined, 'Taxes & Déclarations', 5, isDrawer),
             ],
           ),
         ),
