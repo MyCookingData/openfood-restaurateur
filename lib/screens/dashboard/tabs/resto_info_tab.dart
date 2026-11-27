@@ -23,7 +23,6 @@ class _RestoInfoTabState extends State<RestoInfoTab> {
   late TextEditingController _fbCtrl;
   late TextEditingController _igCtrl;
   late TextEditingController _ttCtrl;
-  late TextEditingController _stripeAccCtrl;
   late TextEditingController _startingPriceCtrl;
   late String _status;
   bool _isLoading = false;
@@ -42,7 +41,6 @@ class _RestoInfoTabState extends State<RestoInfoTab> {
     _fbCtrl = TextEditingController(text: widget.restaurant.facebook);
     _igCtrl = TextEditingController(text: widget.restaurant.instagram);
     _ttCtrl = TextEditingController(text: widget.restaurant.tiktok);
-    _stripeAccCtrl = TextEditingController(text: widget.restaurant.stripeAccountId);
     _startingPriceCtrl = TextEditingController(
       text: widget.restaurant.startingPrice != null
           ? (widget.restaurant.startingPrice! % 1 == 0
@@ -66,7 +64,6 @@ class _RestoInfoTabState extends State<RestoInfoTab> {
     _fbCtrl.dispose();
     _igCtrl.dispose();
     _ttCtrl.dispose();
-    _stripeAccCtrl.dispose();
     _startingPriceCtrl.dispose();
     super.dispose();
   }
@@ -84,7 +81,6 @@ class _RestoInfoTabState extends State<RestoInfoTab> {
       _fbCtrl.text = widget.restaurant.facebook;
       _igCtrl.text = widget.restaurant.instagram;
       _ttCtrl.text = widget.restaurant.tiktok;
-      _stripeAccCtrl.text = widget.restaurant.stripeAccountId ?? '';
       _status = widget.restaurant.status;
       _initOpeningHours();
     } else if (!_isLoading && oldWidget.restaurant.openingHours != widget.restaurant.openingHours) {
@@ -198,7 +194,6 @@ class _RestoInfoTabState extends State<RestoInfoTab> {
         'facebook': _fbCtrl.text.trim(),
         'instagram': _igCtrl.text.trim(),
         'tiktok': _ttCtrl.text.trim(),
-        'stripeAccountId': _stripeAccCtrl.text.trim().isNotEmpty ? _stripeAccCtrl.text.trim() : null,
         'status': _status,
         'openingHours': openingHoursMap,
         'startingPrice': startingPrice,
@@ -248,6 +243,57 @@ class _RestoInfoTabState extends State<RestoInfoTab> {
           enabledBorder: const OutlineInputBorder(borderSide: BorderSide(color: Colors.white24)),
           focusedBorder: const OutlineInputBorder(borderSide: BorderSide(color: AppTheme.emeraldGreen)),
         ),
+      ),
+    );
+  }
+
+  Widget _buildReadOnlyStripeStatus() {
+    final stripeId = widget.restaurant.stripeAccountId?.trim() ?? '';
+    final isConfigured = DriverPayoutHelper.isValidStripeAccountId(stripeId);
+    final Color accentColor = isConfigured ? AppTheme.emeraldGreen : Colors.amber;
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: accentColor.withValues(alpha: 0.1),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: accentColor.withValues(alpha: 0.4)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(
+            isConfigured ? Icons.verified_outlined : Icons.lock_outline,
+            color: accentColor,
+            size: 22,
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  isConfigured
+                      ? 'Compte Stripe Connect actif : $stripeId'
+                      : 'Compte Stripe non configuré',
+                  style: TextStyle(
+                    color: isConfigured ? Colors.white : Colors.amber,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 14,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  isConfigured
+                      ? 'Géré exclusivement par l\'administrateur OpenFood. Le montant de vos plats est transféré directement sur ce compte.'
+                      : 'Seul l\'administrateur OpenFood peut renseigner votre ID Stripe (acct_...) pour activer les virements directs.',
+                  style: const TextStyle(color: Colors.white70, fontSize: 12.5),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -549,7 +595,7 @@ class _RestoInfoTabState extends State<RestoInfoTab> {
                 const Divider(color: Colors.white24, height: 36),
                 const Text('Paiements & Stripe', style: TextStyle(color: AppTheme.emeraldGreen, fontWeight: FontWeight.bold, fontSize: 17)),
                 const SizedBox(height: 14),
-                _buildField('ID Compte Stripe (ex: acct_123...)', _stripeAccCtrl),
+                _buildReadOnlyStripeStatus(),
                 const Divider(color: Colors.white24, height: 36),
                 _buildOpeningHoursSection(isMobile),
                 const Divider(color: Colors.white24, height: 36),
