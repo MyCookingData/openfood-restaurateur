@@ -88,6 +88,24 @@ class _LiveOrdersTabState extends State<LiveOrdersTab> {
         } catch (e) {
           debugPrint('Avertissement envoi facture client ($orderId) : $e');
         }
+        try {
+          final idToken = await FirebaseAuth.instance.currentUser?.getIdToken();
+          if (idToken != null && idToken.isNotEmpty) {
+            await http
+                .post(
+                  Uri.parse('https://openfood.fr/api/transfer_order_driver.php'),
+                  headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': 'Bearer $idToken',
+                    'X-Firebase-Token': idToken,
+                  },
+                  body: jsonEncode({'orderId': orderId}),
+                )
+                .timeout(const Duration(seconds: 12));
+          }
+        } catch (e) {
+          debugPrint('Avertissement transfert livreur ($orderId) : $e');
+        }
       }
 
       if (mounted) {
