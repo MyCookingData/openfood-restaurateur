@@ -3,6 +3,7 @@ import 'package:http/http.dart' as http;
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:intl/intl.dart';
 import 'package:openfood_models/openfood_models.dart';
 import '../../../theme/app_theme.dart';
@@ -60,13 +61,44 @@ class _LiveOrdersTabState extends State<LiveOrdersTab> {
 
       await FirebaseFirestore.instance.collection('orders').doc(orderId).update(updateData);
 
+      bool invoiceSent = false;
+      if (newStatus == 3) {
+        try {
+          final idToken = await FirebaseAuth.instance.currentUser?.getIdToken();
+          if (idToken != null && idToken.isNotEmpty) {
+            final mailResp = await http
+                .post(
+                  Uri.parse('https://openfood.fr/api/send_order_email.php'),
+                  headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': 'Bearer $idToken',
+                    'X-Firebase-Token': idToken,
+                  },
+                  body: jsonEncode({
+                    'orderId': orderId,
+                    'type': 'order_delivered',
+                  }),
+                )
+                .timeout(const Duration(seconds: 12));
+            if (mailResp.statusCode == 200) {
+              final mailData = jsonDecode(mailResp.body);
+              invoiceSent = mailData is Map && mailData['emailSent'] == true;
+            }
+          }
+        } catch (e) {
+          debugPrint('Avertissement envoi facture client ($orderId) : $e');
+        }
+      }
+
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
               newStatus == 1 ? 'Commande acceptée et paiement validé !' :
               newStatus == 4 ? 'Commande refusée et pré-autorisation annulée.' :
-              newStatus == 2 ? 'Commande marquée comme prête !' : 'Statut mis à jour.',
+              newStatus == 2 ? 'Commande marquée comme prête !' :
+              newStatus == 3 ? (invoiceSent ? 'Commande marquée comme livrée (facture envoyée au client).' : 'Commande marquée comme livrée !') :
+              'Statut mis à jour.',
             ),
             backgroundColor: newStatus == 4 ? Colors.orangeAccent : AppTheme.emeraldGreen,
           ),
