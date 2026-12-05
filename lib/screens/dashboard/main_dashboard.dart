@@ -100,6 +100,42 @@ class _MainDashboardState extends State<MainDashboard> {
     );
   }
 
+  Widget _buildDisabledBanner(RestaurantModel restaurant) {
+    if (restaurant.isVisibleToCustomers) return const SizedBox.shrink();
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      decoration: BoxDecoration(
+        color: Colors.redAccent.withValues(alpha: 0.16),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: Colors.redAccent.withValues(alpha: 0.55)),
+      ),
+      child: const Row(
+        children: [
+          Icon(Icons.visibility_off, color: Colors.redAccent, size: 18),
+          SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              'Votre restaurant est actuellement désactivé par l’administration et masqué aux clients. Contactez OpenFood pour le réactiver.',
+              style: TextStyle(color: Colors.white, fontSize: 12.5, fontWeight: FontWeight.w500),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildBodyWithBanner(RestaurantModel restaurant, Widget child) {
+    if (restaurant.isVisibleToCustomers) return child;
+    return Column(
+      children: [
+        _buildDisabledBanner(restaurant),
+        Expanded(child: child),
+      ],
+    );
+  }
+
   Widget _buildAlertActionButton({required bool compact}) {
     return ListenableBuilder(
       listenable: OrderAlertService.instance,
@@ -281,7 +317,7 @@ class _MainDashboardState extends State<MainDashboard> {
                   ),
                 ),
                 body: SafeArea(
-                  child: tabs[_selectedIndex],
+                  child: _buildBodyWithBanner(restaurant, tabs[_selectedIndex]),
                 ),
               );
             }
@@ -305,7 +341,7 @@ class _MainDashboardState extends State<MainDashboard> {
                   ),
                   // Contenu Principal
                   Expanded(
-                    child: tabs[_selectedIndex],
+                    child: _buildBodyWithBanner(restaurant, tabs[_selectedIndex]),
                   ),
                 ],
               ),

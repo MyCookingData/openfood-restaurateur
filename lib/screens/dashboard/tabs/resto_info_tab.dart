@@ -29,6 +29,10 @@ class _RestoInfoTabState extends State<RestoInfoTab> {
 
   final Map<String, DaySchedule> _schedule = {};
 
+  String _normalizeRestoStatus(RestaurantModel resto) {
+    return resto.status == 'inactif' ? 'inactif' : 'actif';
+  }
+
   @override
   void initState() {
     super.initState();
@@ -48,7 +52,7 @@ class _RestoInfoTabState extends State<RestoInfoTab> {
               : widget.restaurant.startingPrice!.toStringAsFixed(2))
           : '',
     );
-    _status = widget.restaurant.status;
+    _status = _normalizeRestoStatus(widget.restaurant);
 
     _initOpeningHours();
   }
@@ -81,8 +85,10 @@ class _RestoInfoTabState extends State<RestoInfoTab> {
       _fbCtrl.text = widget.restaurant.facebook;
       _igCtrl.text = widget.restaurant.instagram;
       _ttCtrl.text = widget.restaurant.tiktok;
-      _status = widget.restaurant.status;
+      _status = _normalizeRestoStatus(widget.restaurant);
       _initOpeningHours();
+    } else if (!_isLoading && oldWidget.restaurant.status != widget.restaurant.status) {
+      _status = _normalizeRestoStatus(widget.restaurant);
     } else if (!_isLoading && oldWidget.restaurant.openingHours != widget.restaurant.openingHours) {
       _initOpeningHours();
     }
@@ -194,7 +200,10 @@ class _RestoInfoTabState extends State<RestoInfoTab> {
         'facebook': _fbCtrl.text.trim(),
         'instagram': _igCtrl.text.trim(),
         'tiktok': _ttCtrl.text.trim(),
-        'status': _status,
+        if (widget.restaurant.isVisibleToCustomers) ...{
+          'status': _status,
+          'isDisabled': false,
+        },
         'openingHours': openingHoursMap,
         'startingPrice': startingPrice,
       };
@@ -605,24 +614,47 @@ class _RestoInfoTabState extends State<RestoInfoTab> {
                 _buildOpeningHoursSection(isMobile),
                 const Divider(color: Colors.white24, height: 36),
                 if (isMobile) ...[
-                  Row(
-                    children: [
-                      const Text('Statut : ', style: TextStyle(color: Colors.white70, fontSize: 15)),
-                      const SizedBox(width: 12),
-                      DropdownButton<String>(
-                        value: _status,
-                        dropdownColor: AppTheme.darkBackground,
-                        style: const TextStyle(color: Colors.white, fontSize: 15),
-                        items: const [
-                          DropdownMenuItem(value: 'actif', child: Text('Ouvert / Actif', style: TextStyle(color: AppTheme.emeraldGreen))),
-                          DropdownMenuItem(value: 'inactif', child: Text('Fermé / Inactif', style: TextStyle(color: Colors.redAccent))),
-                        ],
-                        onChanged: (val) {
-                          if (val != null) setState(() => _status = val);
-                        },
+                  if (!widget.restaurant.isVisibleToCustomers)
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: Colors.redAccent.withValues(alpha: 0.14),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: Colors.redAccent.withValues(alpha: 0.5)),
                       ),
-                    ],
-                  ),
+                      child: const Row(
+                        children: [
+                          Icon(Icons.visibility_off, color: Colors.redAccent, size: 18),
+                          SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              'Désactivé par l’administration (caché des clients)',
+                              style: TextStyle(color: Colors.redAccent, fontSize: 13.5, fontWeight: FontWeight.w600),
+                            ),
+                          ),
+                        ],
+                      ),
+                    )
+                  else
+                    Row(
+                      children: [
+                        const Text('Statut : ', style: TextStyle(color: Colors.white70, fontSize: 15)),
+                        const SizedBox(width: 12),
+                        DropdownButton<String>(
+                          value: _status,
+                          dropdownColor: AppTheme.darkBackground,
+                          style: const TextStyle(color: Colors.white, fontSize: 15),
+                          items: const [
+                            DropdownMenuItem(value: 'actif', child: Text('Ouvert / Actif', style: TextStyle(color: AppTheme.emeraldGreen))),
+                            DropdownMenuItem(value: 'inactif', child: Text('Fermé / Inactif', style: TextStyle(color: Colors.redAccent))),
+                          ],
+                          onChanged: (val) {
+                            if (val != null) setState(() => _status = val);
+                          },
+                        ),
+                      ],
+                    ),
                   const SizedBox(height: 20),
                   SizedBox(
                     width: double.infinity,
@@ -639,20 +671,42 @@ class _RestoInfoTabState extends State<RestoInfoTab> {
                 ] else ...[
                   Row(
                     children: [
-                      const Text('Statut du restaurant: ', style: TextStyle(color: Colors.white70, fontSize: 16)),
-                      const SizedBox(width: 16),
-                      DropdownButton<String>(
-                        value: _status,
-                        dropdownColor: AppTheme.darkBackground,
-                        style: const TextStyle(color: Colors.white, fontSize: 16),
-                        items: const [
-                          DropdownMenuItem(value: 'actif', child: Text('Ouvert / Actif', style: TextStyle(color: AppTheme.emeraldGreen))),
-                          DropdownMenuItem(value: 'inactif', child: Text('Fermé / Inactif', style: TextStyle(color: Colors.redAccent))),
-                        ],
-                        onChanged: (val) {
-                          if (val != null) setState(() => _status = val);
-                        },
-                      ),
+                      if (!widget.restaurant.isVisibleToCustomers)
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                          decoration: BoxDecoration(
+                            color: Colors.redAccent.withValues(alpha: 0.14),
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(color: Colors.redAccent.withValues(alpha: 0.5)),
+                          ),
+                          child: const Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(Icons.visibility_off, color: Colors.redAccent, size: 18),
+                              SizedBox(width: 8),
+                              Text(
+                                'Désactivé par l’administration (caché des clients)',
+                                style: TextStyle(color: Colors.redAccent, fontSize: 14, fontWeight: FontWeight.w600),
+                              ),
+                            ],
+                          ),
+                        )
+                      else ...[
+                        const Text('Statut du restaurant: ', style: TextStyle(color: Colors.white70, fontSize: 16)),
+                        const SizedBox(width: 16),
+                        DropdownButton<String>(
+                          value: _status,
+                          dropdownColor: AppTheme.darkBackground,
+                          style: const TextStyle(color: Colors.white, fontSize: 16),
+                          items: const [
+                            DropdownMenuItem(value: 'actif', child: Text('Ouvert / Actif', style: TextStyle(color: AppTheme.emeraldGreen))),
+                            DropdownMenuItem(value: 'inactif', child: Text('Fermé / Inactif', style: TextStyle(color: Colors.redAccent))),
+                          ],
+                          onChanged: (val) {
+                            if (val != null) setState(() => _status = val);
+                          },
+                        ),
+                      ],
                       const Spacer(),
                       ElevatedButton.icon(
                         onPressed: _isLoading ? null : _submitInfo,
