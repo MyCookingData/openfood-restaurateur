@@ -6,6 +6,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:intl/intl.dart';
 import 'package:openfood_models/openfood_models.dart';
+import '../../../services/order_push_service.dart';
 import '../../../theme/app_theme.dart';
 import '../../../widgets/glass_container.dart';
 
@@ -60,6 +61,11 @@ class _LiveOrdersTabState extends State<LiveOrdersTab> {
       updateData['updatedAt'] = FieldValue.serverTimestamp();
 
       await FirebaseFirestore.instance.collection('orders').doc(orderId).update(updateData);
+      unawaited(OrderPushService.notifyStatusChanged(
+        orderId: orderId,
+        status: newStatus,
+        prepTimeMinutes: prepTimeMinutes,
+      ));
 
       bool invoiceSent = false;
       if (newStatus == 3) {
