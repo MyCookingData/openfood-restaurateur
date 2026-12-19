@@ -190,7 +190,7 @@ class _RestoMenuTabState extends State<RestoMenuTab> {
         image: product.image,
         priceHT: product.priceHT,
         vatRate: product.vatRate,
-        badgeText: product.badgeText,
+        badgeText: '',
         isAvailable: product.isAvailable,
         linkedInventoryItemId: product.linkedInventoryItemId,
         modifierGroups: product.modifierGroups,
@@ -530,14 +530,6 @@ class _RestoMenuTabState extends State<RestoMenuTab> {
                       "${product.priceHT.toStringAsFixed(2)} € HT (TVA ${product.vatRate}%)",
                       style: const TextStyle(color: AppTheme.emeraldGreen, fontWeight: FontWeight.bold, fontSize: 13),
                     ),
-                    if (product.badgeText.isNotEmpty) ...[
-                      const SizedBox(height: 4),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                        decoration: BoxDecoration(color: AppTheme.emeraldGreen.withValues(alpha: 0.2), borderRadius: BorderRadius.circular(4)),
-                        child: Text(product.badgeText, style: const TextStyle(color: AppTheme.emeraldGreen, fontSize: 10, fontWeight: FontWeight.bold)),
-                      ),
-                    ],
                   ],
                 ),
               ),
@@ -949,7 +941,6 @@ class _ProductDialogState extends State<_ProductDialog> {
   final _priceCtrl = TextEditingController();
   final _descCtrl = TextEditingController();
   final _imgCtrl = TextEditingController();
-  final _badgeCtrl = TextEditingController();
 
   String? _selectedCategoryName;
   double _currentVat = 2.1;
@@ -968,7 +959,6 @@ class _ProductDialogState extends State<_ProductDialog> {
       _priceCtrl.text = widget.product!.priceHT.toString();
       _descCtrl.text = widget.product!.description;
       _imgCtrl.text = widget.product!.image;
-      _badgeCtrl.text = widget.product!.badgeText;
       _selectedCategoryName = widget.product!.category;
       _currentVat = widget.product!.vatRate;
       _modifierGroups = List.from(widget.product!.modifierGroups);
@@ -1001,7 +991,6 @@ class _ProductDialogState extends State<_ProductDialog> {
     _priceCtrl.dispose();
     _descCtrl.dispose();
     _imgCtrl.dispose();
-    _badgeCtrl.dispose();
     for (final c in _menuCustomPriceCtrls.values) {
       c.dispose();
     }
@@ -1053,7 +1042,7 @@ class _ProductDialogState extends State<_ProductDialog> {
         image: _imgCtrl.text.trim(),
         priceHT: double.tryParse(_priceCtrl.text.replaceAll(',', '.')) ?? 0.0,
         vatRate: _currentVat,
-        badgeText: _badgeCtrl.text.trim(),
+        badgeText: '',
         isAvailable: widget.product?.isAvailable ?? true,
         linkedInventoryItemId: widget.product?.linkedInventoryItemId,
         modifierGroups: _modifierGroups,
@@ -1204,17 +1193,7 @@ class _ProductDialogState extends State<_ProductDialog> {
           folder: 'dishes',
         ),
         const SizedBox(height: 14),
-        Row(
-          children: [
-            Expanded(
-              child: _buildField('Prix HT', _priceCtrl, keyboardType: const TextInputType.numberWithOptions(decimal: true)),
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: _buildField('Badge (ex: Populaire)', _badgeCtrl),
-            ),
-          ],
-        ),
+        _buildField('Prix HT', _priceCtrl, keyboardType: const TextInputType.numberWithOptions(decimal: true)),
         const SizedBox(height: 14),
         StreamBuilder<QuerySnapshot>(
           stream: FirebaseFirestore.instance.collection('categories').orderBy('order').snapshots(),
