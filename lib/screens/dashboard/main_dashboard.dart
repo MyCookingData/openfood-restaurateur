@@ -5,6 +5,7 @@ import 'package:openfood_models/openfood_models.dart';
 import '../../services/order_alert_service.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/notification_settings_dialog.dart';
+import '../../widgets/restaurant_plan_badge.dart';
 import 'tabs/overview_tab.dart';
 import 'tabs/live_orders_tab.dart';
 import 'tabs/resto_info_tab.dart';
@@ -126,11 +127,42 @@ class _MainDashboardState extends State<MainDashboard> {
     );
   }
 
+  Widget _buildExpiredPlanBanner(RestaurantModel restaurant) {
+    if (!restaurant.isPlanExpired) return const SizedBox.shrink();
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      decoration: BoxDecoration(
+        color: Colors.amber.withValues(alpha: 0.14),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: Colors.amber.withValues(alpha: 0.55)),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.timer_off_outlined, color: Colors.amberAccent, size: 18),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              'Votre formule « ${restaurant.displayPlanBadgeLabel} » a expiré. Le barème standard (${restaurant.effectiveFeeShareRule.platformCommissionPercent % 1 == 0 ? restaurant.effectiveFeeShareRule.platformCommissionPercent.toInt() : restaurant.effectiveFeeShareRule.platformCommissionPercent.toStringAsFixed(1)} %) s’applique automatiquement jusqu’au renouvellement.',
+              style: const TextStyle(color: Colors.white, fontSize: 12.2, fontWeight: FontWeight.w500),
+            ),
+          ),
+          TextButton(
+            onPressed: () => showPlanDetailsModal(context, restaurant),
+            child: const Text('Détails', style: TextStyle(color: Colors.amberAccent)),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildBodyWithBanner(RestaurantModel restaurant, Widget child) {
-    if (restaurant.isVisibleToCustomers) return child;
+    if (restaurant.isVisibleToCustomers && !restaurant.isPlanExpired) return child;
     return Column(
       children: [
-        _buildDisabledBanner(restaurant),
+        if (!restaurant.isVisibleToCustomers) _buildDisabledBanner(restaurant),
+        if (restaurant.isPlanExpired) _buildExpiredPlanBanner(restaurant),
         Expanded(child: child),
       ],
     );
@@ -290,10 +322,22 @@ class _MainDashboardState extends State<MainDashboard> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Text(
-                        restaurant.name.toUpperCase(),
-                        style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),
-                        overflow: TextOverflow.ellipsis,
+                      Row(
+                        children: [
+                          Flexible(
+                            child: Text(
+                              restaurant.name.toUpperCase(),
+                              style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          RestaurantPlanBadge(
+                            restaurant: restaurant,
+                            compact: true,
+                            onTap: () => showPlanDetailsModal(context, restaurant),
+                          ),
+                        ],
                       ),
                       Text(
                         _getTabTitle(_selectedIndex),
@@ -372,7 +416,16 @@ class _MainDashboardState extends State<MainDashboard> {
             overflow: TextOverflow.ellipsis,
           ),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 10),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16.0),
+          child: RestaurantPlanBadge(
+            restaurant: restaurant,
+            showValiditySubtitle: true,
+            onTap: () => showPlanDetailsModal(context, restaurant),
+          ),
+        ),
+        const SizedBox(height: 14),
         _buildAlertActionButton(compact: false),
         Expanded(
           child: ListView(

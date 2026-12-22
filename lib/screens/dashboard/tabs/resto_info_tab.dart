@@ -301,8 +301,17 @@ class _RestoInfoTabState extends State<RestoInfoTab> {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'Règle de partage : ${RestaurantFeeShareHelper.describeRuleFr(widget.restaurant.feeShareRule)}',
+                  'Règle de partage : ${RestaurantFeeShareHelper.describeRuleFr(widget.restaurant.effectiveFeeShareRule)}',
                   style: const TextStyle(color: AppTheme.emeraldGreen, fontSize: 12.5, fontWeight: FontWeight.w600),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  'Formule : ${widget.restaurant.displayPlanBadgeLabel} • ${widget.restaurant.isPlanExpired ? "Expiré (barème standard actif)" : RestaurantPlanHelper.formatValidityFr(durationType: widget.restaurant.planDurationType, expiresAt: widget.restaurant.planExpiresAt)}',
+                  style: TextStyle(
+                    color: widget.restaurant.isPlanExpired ? Colors.redAccent : Colors.white70,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ],
             ),

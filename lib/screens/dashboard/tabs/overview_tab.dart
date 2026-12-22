@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import 'package:openfood_models/openfood_models.dart';
 import '../../../theme/app_theme.dart';
 import '../../../widgets/glass_container.dart';
+import '../../../widgets/restaurant_plan_badge.dart';
 
 class OverviewTab extends StatelessWidget {
   final RestaurantModel restaurant;
@@ -26,15 +27,28 @@ class OverviewTab extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                'Tableau de bord - ${restaurant.name}',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: isMobile ? 22 : 28,
-                  fontWeight: FontWeight.bold,
-                ),
+              Wrap(
+                spacing: 12,
+                runSpacing: 8,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Text(
+                    'Tableau de bord - ${restaurant.name}',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: isMobile ? 22 : 28,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  RestaurantPlanBadge(
+                    restaurant: restaurant,
+                    onTap: () => showPlanDetailsModal(context, restaurant),
+                  ),
+                ],
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 14),
+              _buildPlanSummaryCard(context, restaurant, isMobile),
+              const SizedBox(height: 18),
               StreamBuilder<QuerySnapshot>(
                 stream: FirebaseFirestore.instance
                     .collection('orders')
@@ -173,6 +187,91 @@ class OverviewTab extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+
+  Widget _buildPlanSummaryCard(
+    BuildContext context,
+    RestaurantModel restaurant,
+    bool isMobile,
+  ) {
+    final effectiveRule = restaurant.effectiveFeeShareRule;
+    final commStr = effectiveRule.feeShareMode == FeeShareModes.commission
+        ? '${effectiveRule.platformCommissionPercent % 1 == 0 ? effectiveRule.platformCommissionPercent.toInt() : effectiveRule.platformCommissionPercent.toStringAsFixed(1)} %'
+        : '0 %';
+    final subStr = restaurant.isPlanExpired
+        ? 'Expiré'
+        : RestaurantPlanHelper.formatPriceLabelFr(
+            restaurant.planSubscriptionPrice,
+            restaurant.planBillingCycle,
+          );
+    final validityStr = restaurant.hasAssignedPlan
+        ? RestaurantPlanHelper.formatValidityFr(
+            durationType: restaurant.planDurationType,
+            expiresAt: restaurant.planExpiresAt,
+          )
+        : 'Barème standard';
+
+    return GlassContainer(
+      padding: EdgeInsets.all(isMobile ? 12 : 16),
+      child: Wrap(
+        spacing: 16,
+        runSpacing: 10,
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          Wrap(
+            spacing: 14,
+            runSpacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Text(
+                'Commission : $commStr',
+                style: const TextStyle(color: AppTheme.emeraldGreen, fontWeight: FontWeight.bold, fontSize: 13),
+              ),
+              Text(
+                'Abonnement : $subStr',
+                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 13),
+              ),
+              Text(
+                validityStr,
+                style: TextStyle(
+                  color: restaurant.isPlanExpired
+                      ? Colors.redAccent
+                      : (restaurant.isPlanExpiringSoon ? Colors.orangeAccent : Colors.white70),
+                  fontSize: 12.5,
+                ),
+              ),
+              if (restaurant.effectiveFeaturedInApp)
+                const Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.star_rounded, color: Colors.amberAccent, size: 15),
+                    SizedBox(width: 4),
+                    Text(
+                      'Mis en avant',
+                      style: TextStyle(color: Colors.amberAccent, fontSize: 12, fontWeight: FontWeight.w600),
+                    ),
+                  ],
+                ),
+              if (restaurant.planCommunicationLevel.isNotEmpty)
+                Text(
+                  'Comm. (indicatif) : ${restaurant.planCommunicationLevel}',
+                  style: const TextStyle(color: Colors.white54, fontSize: 12),
+                ),
+            ],
+          ),
+          OutlinedButton.icon(
+            onPressed: () => showPlanDetailsModal(context, restaurant),
+            icon: const Icon(Icons.info_outline, size: 15, color: AppTheme.emeraldGreen),
+            label: const Text('Voir le détail', style: TextStyle(color: Colors.white, fontSize: 12)),
+            style: OutlinedButton.styleFrom(
+              side: BorderSide(color: AppTheme.emeraldGreen.withValues(alpha: 0.5)),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            ),
+          ),
+        ],
+      ),
     );
   }
 

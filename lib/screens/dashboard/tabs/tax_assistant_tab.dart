@@ -261,7 +261,7 @@ class _RestoTaxAssistantTabState extends State<RestoTaxAssistantTab> {
               restaurantId: widget.restaurant.id,
               restaurantName: widget.restaurant.name,
               orders: filteredOrders,
-              rule: widget.restaurant.feeShareRule,
+              rule: widget.restaurant.effectiveFeeShareRule,
               territory: _territory,
               regime: _regime,
               includeInProgress: _includeInProgress,
@@ -418,7 +418,7 @@ class _RestoTaxAssistantTabState extends State<RestoTaxAssistantTab> {
               ),
               const SizedBox(height: 4),
               Text(
-                '${widget.restaurant.name} • $periodLabel • ${RestaurantFeeShareHelper.describeRuleFr(widget.restaurant.feeShareRule)}',
+                '${widget.restaurant.name} • $periodLabel • ${RestaurantFeeShareHelper.describeRuleFr(widget.restaurant.effectiveFeeShareRule)}',
                 style: const TextStyle(color: Colors.white60, fontSize: 12.5),
               ),
             ],
