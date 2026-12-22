@@ -87,6 +87,13 @@ class _MenuTypesManagerDialogState extends State<MenuTypesManagerDialog> {
         {'menuTypes': _menuTypes.map((e) => e.toJson()).toList()},
         SetOptions(merge: true),
       );
+      final syncRes = await InventorySyncService.syncRestaurantOptionsToInventory(
+        restaurantId: widget.restaurant.id,
+        restaurantName: widget.restaurant.name,
+      );
+      if (mounted && syncRes.updatedMenuTypes.isNotEmpty) {
+        setState(() => _menuTypes = syncRes.updatedMenuTypes);
+      }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -191,23 +198,9 @@ class _MenuTypesManagerDialogState extends State<MenuTypesManagerDialog> {
           batchCount++;
         }
 
-        updatedProducts.add(ProductModel(
-          id: p.id,
-          restaurantId: p.restaurantId,
-          restaurantName: p.restaurantName,
-          category: p.category,
-          name: p.name,
-          description: p.description,
-          image: p.image,
-          priceHT: p.priceHT,
-          vatRate: p.vatRate,
-          badgeText: '',
-          isAvailable: p.isAvailable,
-          linkedInventoryItemId: p.linkedInventoryItemId,
-          modifierGroups: p.modifierGroups,
+        updatedProducts.add(p.copyWith(
           menuConfigs: newConfigs,
           menuOnly: nextMenuOnly,
-          sortOrder: p.sortOrder,
         ));
       }
 
@@ -300,23 +293,9 @@ class _MenuTypesManagerDialogState extends State<MenuTypesManagerDialog> {
             },
           );
           count++;
-          updatedProds.add(ProductModel(
-            id: p.id,
-            restaurantId: p.restaurantId,
-            restaurantName: p.restaurantName,
-            category: p.category,
-            name: p.name,
-            description: p.description,
-            image: p.image,
-            priceHT: p.priceHT,
-            vatRate: p.vatRate,
-            badgeText: '',
-            isAvailable: p.isAvailable,
-            linkedInventoryItemId: p.linkedInventoryItemId,
-            modifierGroups: p.modifierGroups,
+          updatedProds.add(p.copyWith(
             menuConfigs: filtered,
             menuOnly: nextMenuOnly,
-            sortOrder: p.sortOrder,
           ));
         } else {
           updatedProds.add(p);
@@ -999,7 +978,12 @@ class _MenuTypeEditorDialogState extends State<_MenuTypeEditorDialog> {
                                                                 initialValue: opt.name,
                                                                 style: const TextStyle(color: Colors.white, fontSize: 13),
                                                                 decoration: const InputDecoration(hintText: 'Nom du choix', hintStyle: TextStyle(color: Colors.white30)),
-                                                                onChanged: (v) => opt.name = v,
+                                                                onChanged: (v) {
+                                                                  if (opt.name != v) {
+                                                                    opt.linkedInventoryItemId = null;
+                                                                  }
+                                                                  opt.name = v;
+                                                                },
                                                               ),
                                                             ),
                                                             const SizedBox(width: 8),
